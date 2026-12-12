@@ -4,7 +4,7 @@ The platform is developed in nine builds. Each build has its own branch and pull
 
 | Build | Branch | Focus | Status |
 | --- | --- | --- | --- |
-| 1 | build-1 | Domain core in the terminal | Not started |
+| 1 | build-1 | Domain core in the terminal | In review (PR open) |
 | 2 | build-2 | Search, sorting and tests | Not started |
 | 3 | build-3 | Architecture and server skeleton | Not started |
 | 4 | build-4 | Working REST API | Not started |
@@ -21,19 +21,19 @@ a first-in-first-out waitlist, ticket inventory and error handling. Runs in the 
 with no website, API or database.
 
 Acceptance criteria:
-- [ ] Events can be created with validated fields and start as `draft`.
-- [ ] Events can be edited and published; publishing requires at least one ticket tier and a future start time.
-- [ ] Ticket tiers store price in whole minor units (kobo) and a capacity.
-- [ ] Available seats = capacity - sold, and can never go below zero.
-- [ ] Booking more seats than available fails with error code `SOLD_OUT`.
-- [ ] Bookings can only be made for published events and get a unique, readable reference.
-- [ ] Bookings move through `PENDING_PAYMENT -> CONFIRMED`, and `CANCELLED` exactly once.
-- [ ] Cancelling releases seats back to inventory exactly once.
-- [ ] The waitlist is first-in-first-out, rejects duplicates and reports positions.
-- [ ] All rule violations throw a `DomainError` with a stable `code`.
-- [ ] `src/domain` has no I/O, HTTP or database code.
-- [ ] `npm run demo` shows the rules working in the terminal.
-- [ ] `npm test` passes.
+- [x] Events can be created with validated fields and start as `draft`.
+- [x] Events can be edited and published; publishing requires at least one ticket tier and a future start time.
+- [x] Ticket tiers store price in whole minor units (kobo) and a capacity.
+- [x] Available seats = capacity - sold, and can never go below zero.
+- [x] Booking more seats than available fails with error code `SOLD_OUT`.
+- [x] Bookings can only be made for published events and get a unique, readable reference.
+- [x] Bookings move through `PENDING_PAYMENT -> CONFIRMED`, and `CANCELLED` exactly once.
+- [x] Cancelling releases seats back to inventory exactly once.
+- [x] The waitlist is first-in-first-out, rejects duplicates and reports positions.
+- [x] All rule violations throw a `DomainError` with a stable `code`.
+- [x] `src/domain` has no I/O, HTTP or database code.
+- [x] `npm run demo` shows the rules working in the terminal.
+- [x] `npm test` passes.
 
 ## Build 2 - Search, sorting and tests
 Event search, filtering, sorting, discovery, unit tests and acceptance criteria with `node:test`.

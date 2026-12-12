@@ -23,3 +23,17 @@ what was wrong or needed improvement, and what I changed.
   - Design decision: domain functions return new frozen objects instead of mutating, so a failed booking can never leave inventory half-updated. This does **not** solve concurrent overselling on its own; that is Build 5's job (SQLite transactions).
   - Clock and randomness are passed in (`now`, `randomInt`) so tests are deterministic and the domain stays pure.
 - **What I changed:** _To be filled in by me after reviewing the code._
+
+## Build 2 - Search, sorting and tests
+
+- **What I asked:** Implement event search, filtering, sorting and discovery with `node:test` coverage, on a `build-2` branch created after PR #1 was merged.
+- **What the AI generated:**
+  - `src/domain/search.js`: `parseSearchQuery`, `searchEvents`, `sortSummaries`, `summarizeEvent`, `discoverEvents`, `normalizeText`.
+  - `test/domain/search.test.js` and `test/domain/searchFixtures.js`: 24 new tests against a fixed catalogue (including a draft and an already-started event), for 49 tests in total.
+  - `scripts/demo-build2.js` (`npm run demo:search`).
+- **What was wrong / needed improvement (found during AI self-review):**
+  - The first version of `discoverEvents` counted "Lagos" and "lagos" as two different cities. Fixed by grouping on the normalised text, and added a test for it.
+  - A plain date such as `dateTo=2026-12-31` meant midnight at the *start* of that day, so events later that day were left out. Now a date without a time includes the whole day (UTC), with a test.
+  - Design decision: the price filter matches an event if *any* of its tiers is in range, and price sorting uses the cheapest tier ("from NGN ..."). This should be confirmed against the assignment brief.
+  - Design decision: sorting always breaks ties by date then id, so the same query always gives the same order. Without this, pages could repeat or skip events.
+- **What I changed:** _To be filled in by me after reviewing the code._

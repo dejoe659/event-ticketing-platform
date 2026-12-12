@@ -18,7 +18,8 @@ processes cancellations and refunds exactly once, and runs an automated waitlist
 ```bash
 node --version      # must be 22.13.0 or higher
 npm test            # run all tests
-npm run demo        # Build 1 terminal demo
+npm run demo        # Build 1 terminal demo (bookings, sold out, waitlist)
+npm run demo:search # Build 2 terminal demo (search, filters, sorting)
 ```
 
 ## Project structure

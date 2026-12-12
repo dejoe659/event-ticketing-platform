@@ -4,8 +4,8 @@ The platform is developed in nine builds. Each build has its own branch and pull
 
 | Build | Branch | Focus | Status |
 | --- | --- | --- | --- |
-| 1 | build-1 | Domain core in the terminal | In review (PR open) |
-| 2 | build-2 | Search, sorting and tests | Not started |
+| 1 | build-1 | Domain core in the terminal | Complete (PR #1 merged) |
+| 2 | build-2 | Search, sorting and tests | In review (PR open) |
 | 3 | build-3 | Architecture and server skeleton | Not started |
 | 4 | build-4 | Working REST API | Not started |
 | 5 | build-5 | SQLite and overselling fix | Not started |
@@ -36,7 +36,23 @@ Acceptance criteria:
 - [x] `npm test` passes.
 
 ## Build 2 - Search, sorting and tests
-Event search, filtering, sorting, discovery, unit tests and acceptance criteria with `node:test`.
+
+Event search, filtering, sorting and discovery as pure functions in `src/domain/search.js`,
+covered by `node:test`.
+
+Acceptance criteria:
+- [x] Only published events that have not started appear in search and discovery; drafts never leak, even through text search.
+- [x] Text search matches title, description, venue, city and category, ignoring case and accents; every word must match.
+- [x] Filters: category, city (case-insensitive), date range (a plain `dateTo` date includes that whole day), price range in kobo, and available-seats-only.
+- [x] Filters can be combined with each other and with text search.
+- [x] Sorting: `date_asc` (default), `date_desc`, `price_asc`, `price_desc`, `title_asc`, `newest`; ties are broken by date then id so the order is stable.
+- [x] Pagination returns `items`, `total`, `page`, `pageSize`, `totalPages`; page size is capped at 50; a page past the end is empty, not an error.
+- [x] Invalid queries (unknown sort or category, bad dates, negative or decimal prices, reversed ranges, bad paging) throw `VALIDATION_ERROR`.
+- [x] Query values can be raw strings, ready for URL query parameters in Build 4.
+- [x] Event summaries show the price range, seats left and a sold-out flag.
+- [x] Discovery returns the next upcoming events plus category and city counts for filter menus.
+- [x] `npm run demo:search` shows search working in the terminal.
+- [x] `npm test` passes (Build 1 tests still pass).
 
 ## Build 3 - Architecture and server skeleton
 HTTP server with `node:http`, request/response handling, status codes, routers, state management, static files, `/health`.

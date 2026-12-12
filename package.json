@@ -1,0 +1,15 @@
+{
+  "name": "event-ticketing-platform",
+  "version": "0.1.0",
+  "description": "Event Ticketing and Booking Platform - Software Development Course Capstone",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "demo": "node scripts/demo-build1.js"
+  },
+  "license": "MIT"
+}

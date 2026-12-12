@@ -15,7 +15,7 @@ test('stores and replaces events, tiers and bookings', () => {
 
   store.saveEvent({ ...ev, title: 'Renamed' });
   assert.equal(store.getEvent('evt-1').title, 'Renamed');
-  assert.deepEqual(store.counts(), { events: 1, tiers: 2, bookings: 0 });
+  assert.deepEqual(store.counts(), { events: 1, tiers: 2, bookings: 0, payments: 0 });
 });
 
 test('each store is independent, so tests never share state', () => {

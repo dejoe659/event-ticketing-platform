@@ -11,6 +11,7 @@ export function createMemoryStore() {
   const events = new Map();
   const tiers = new Map();
   const bookings = new Map();
+  const payments = new Map();
 
   return {
     kind: 'memory',
@@ -28,10 +29,20 @@ export function createMemoryStore() {
 
     saveBooking(booking) { bookings.set(booking.reference, booking); return booking; },
     getBooking(reference) { return bookings.get(reference) ?? null; },
-    listBookings() { return [...bookings.values()]; },
+    listBookings(filter = {}) {
+      return [...bookings.values()].filter((b) =>
+        (filter.attendeeId === undefined || b.attendeeId === filter.attendeeId)
+        && (filter.eventId === undefined || b.eventId === filter.eventId)
+        && (filter.status === undefined || b.status === filter.status));
+    },
     hasBookingReference(reference) { return bookings.has(reference); },
 
-    counts() { return { events: events.size, tiers: tiers.size, bookings: bookings.size }; },
+    savePayment(payment) { payments.set(payment.id, payment); return payment; },
+    listPayments(bookingReference) {
+      return [...payments.values()].filter((p) => p.bookingReference === bookingReference);
+    },
+
+    counts() { return { events: events.size, tiers: tiers.size, bookings: bookings.size, payments: payments.size }; },
     /** Simple readiness check; the SQLite store will run a real query here. */
     ping() { return true; },
   };

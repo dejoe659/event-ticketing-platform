@@ -5,8 +5,8 @@ The platform is developed in nine builds. Each build has its own branch and pull
 | Build | Branch | Focus | Status |
 | --- | --- | --- | --- |
 | 1 | build-1 | Domain core in the terminal | Complete (PR #1 merged) |
-| 2 | build-2 | Search, sorting and tests | In review (PR open) |
-| 3 | build-3 | Architecture and server skeleton | Not started |
+| 2 | build-2 | Search, sorting and tests | Complete (PR #2 merged) |
+| 3 | build-3 | Architecture and server skeleton | In review (PR open) |
 | 4 | build-4 | Working REST API | Not started |
 | 5 | build-5 | SQLite and overselling fix | Not started |
 | 6 | build-6 | Frontend on mock data | Not started |
@@ -55,7 +55,34 @@ Acceptance criteria:
 - [x] `npm test` passes (Build 1 tests still pass).
 
 ## Build 3 - Architecture and server skeleton
-HTTP server with `node:http`, request/response handling, status codes, routers, state management, static files, `/health`.
+
+A plain `node:http` server (no Express) with a small router, JSON request/response
+helpers, error-to-status mapping, an in-memory state store, static file serving and `/health`.
+
+Architecture (each layer only depends on the ones below it):
+
+```
+src/server.js        starts node:http, graceful shutdown
+src/app.js           request flow: API routes -> router, everything else -> static files
+src/routes/          route handlers grouped by feature (health now; events, bookings in Build 4)
+src/http/            router, JSON body parsing, responses, error mapping, static files
+src/state/           in-memory store (replaced by SQLite in Build 5, same functions)
+src/domain/          pure business rules from Builds 1-2 (unchanged)
+public/              static frontend files
+```
+
+Acceptance criteria:
+- [x] `npm start` runs an HTTP server built on `node:http` only; `PORT` and `HOST` are configurable.
+- [x] `GET /health` returns `200` JSON with status, service name, version, uptime, timestamp and storage status; it is never cached.
+- [x] `/health` returns `503` with `status: "degraded"` when storage does not respond.
+- [x] A router matches method and path, supports `:params`, answers `HEAD` for `GET` routes, and returns `404` for unknown paths and `405` with an `Allow` header for wrong methods.
+- [x] All API errors use one JSON shape: `{ "error": { "code", "message", "details" } }`.
+- [x] Domain error codes map to HTTP statuses (`VALIDATION_ERROR` 400, `NOT_FOUND` 404, `SOLD_OUT` and other conflicts 409).
+- [x] Unexpected errors return a generic `500` without leaking internals, are logged, and the server keeps running.
+- [x] JSON bodies: invalid JSON is `400`, non-JSON content type is `415`, bodies over 100 KB are `413`.
+- [x] Static files are served from `public/` with correct content types; `../` path traversal and hidden files are blocked.
+- [x] State lives behind a store interface so routes do not depend on how data is kept.
+- [x] `npm test` passes (Build 1 and 2 tests still pass).
 
 ## Build 4 - Working REST API
 Endpoints for creating, publishing, searching and viewing events, booking tickets, simulated payments and retrieving bookings, with validation and error handling.

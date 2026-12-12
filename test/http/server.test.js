@@ -24,7 +24,7 @@ describe('HTTP server', () => {
       assert.match(body.version, /^\d+\.\d+\.\d+$/);
       assert.equal(body.uptimeSeconds, 65);
       assert.equal(body.timestamp, '2026-12-01T10:01:05.000Z');
-      assert.deepEqual(body.storage, { kind: 'memory', ok: true });
+      assert.deepEqual(body.storage, { kind: 'sqlite', ok: true });
     });
 
     test('HEAD /health returns 200 headers and no body', async () => {
@@ -146,6 +146,12 @@ describe('config', () => {
     const c = loadConfig({});
     assert.equal(c.port, 3000);
     assert.equal(c.host, '127.0.0.1');
+  });
+
+  test('stores the database in data/events.db unless DATABASE_PATH says otherwise', () => {
+    assert.match(loadConfig({}).databasePath, /data[\\/]events\.db$/);
+    assert.equal(loadConfig({ DATABASE_PATH: ':memory:' }).databasePath, ':memory:');
+    assert.match(loadConfig({ DATABASE_PATH: 'tmp/x.db' }).databasePath, /tmp[\\/]x\.db$/);
   });
 
   test('rejects an invalid PORT', () => {

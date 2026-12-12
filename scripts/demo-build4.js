@@ -4,7 +4,7 @@
 import { loadConfig } from '../src/config.js';
 import { buildServer, listen } from '../src/server.js';
 
-const { server } = buildServer({ config: loadConfig({ PORT: '0', LOG_REQUESTS: 'false' }) });
+const { server } = buildServer({ config: loadConfig({ PORT: '0', LOG_REQUESTS: 'false', DATABASE_PATH: ':memory:' }) });
 const { port } = await listen(server, 0, '127.0.0.1');
 const base = `http://127.0.0.1:${port}`;
 const organizer = { 'X-User-Id': 'org-ada', 'X-User-Role': 'organizer' };

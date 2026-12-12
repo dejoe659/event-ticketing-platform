@@ -42,6 +42,20 @@ export function createEventService({ store, clock, newId = randomUUID }) {
     return createTicketTier({ id: newId(), eventId, name: raw.name, priceMinor: raw.priceMinor, capacity: raw.capacity });
   }
 
+  function applyTierChanges(user, eventId, tierId, changes) {
+    const event = loadOwned(eventId, user);
+    const tier = store.getTier(tierId);
+    if (!tier || tier.eventId !== event.id) throw new DomainError(ErrorCodes.NOT_FOUND, 'Ticket tier not found');
+    for (const key of Object.keys(changes)) {
+      if (!['name', 'priceMinor', 'capacity'].includes(key)) throw validationError(`${key} cannot be edited`, { field: key });
+    }
+    // Once people may have paid, the price is locked so everyone pays what was advertised.
+    if (event.status !== EventStatus.DRAFT && changes.priceMinor !== undefined && changes.priceMinor !== tier.priceMinor) {
+      throw new DomainError(ErrorCodes.INVALID_STATE, 'Prices cannot change after an event is published');
+    }
+    return tierView(store.saveTier(updateTicketTier(tier, changes)), { owner: true });
+  }
+
   return {
     search(query) {
       return searchEvents(store.listEvents(), store.listTiers(), query, clock());
@@ -75,8 +89,10 @@ export function createEventService({ store, clock, newId = randomUUID }) {
       });
       if (body.tiers !== undefined && !Array.isArray(body.tiers)) throw validationError('tiers must be an array', { field: 'tiers' });
       const tiers = (body.tiers ?? []).map((t, i) => tierInput(t, id, i));
-      store.saveEvent(event);
-      tiers.forEach((t) => store.saveTier(t));
+      store.transaction(() => {
+        store.saveEvent(event);
+        tiers.forEach((t) => store.saveTier(t));
+      });
       return eventView(event, tiers, { owner: true, now: clock() });
     },
 
@@ -87,10 +103,12 @@ export function createEventService({ store, clock, newId = randomUUID }) {
     },
 
     publish(user, eventId) {
-      const event = loadOwned(eventId, user);
-      const tiers = store.listTiers(eventId);
-      const published = store.saveEvent(publishEvent(event, tiers, clock()));
-      return eventView(published, tiers, { owner: true, now: clock() });
+      return store.transaction(() => {
+        const event = loadOwned(eventId, user);
+        const tiers = store.listTiers(eventId);
+        const published = store.saveEvent(publishEvent(event, tiers, clock()));
+        return eventView(published, tiers, { owner: true, now: clock() });
+      });
     },
 
     addTier(user, eventId, body) {
@@ -102,17 +120,8 @@ export function createEventService({ store, clock, newId = randomUUID }) {
     },
 
     updateTier(user, eventId, tierId, changes) {
-      const event = loadOwned(eventId, user);
-      const tier = store.getTier(tierId);
-      if (!tier || tier.eventId !== event.id) throw new DomainError(ErrorCodes.NOT_FOUND, 'Ticket tier not found');
-      for (const key of Object.keys(changes)) {
-        if (!['name', 'priceMinor', 'capacity'].includes(key)) throw validationError(`${key} cannot be edited`, { field: key });
-      }
-      // Once people may have paid, the price is locked so everyone pays what was advertised.
-      if (event.status !== EventStatus.DRAFT && changes.priceMinor !== undefined && changes.priceMinor !== tier.priceMinor) {
-        throw new DomainError(ErrorCodes.INVALID_STATE, 'Prices cannot change after an event is published');
-      }
-      return tierView(store.saveTier(updateTicketTier(tier, changes)), { owner: true });
+      // In a transaction so a booking can't slip in between reading `sold` and saving a new capacity.
+      return store.transaction(() => applyTierChanges(user, eventId, tierId, changes));
     },
 
     /** Used by the booking service so organizers only see bookings for their own events. */

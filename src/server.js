@@ -16,6 +16,7 @@ export function buildServer(options = {}) {
   // Drop clients that open a connection and send nothing.
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;
+  server.on('close', () => app.close());
   return { server, app, config };
 }
 
@@ -48,6 +49,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const address = await listen(server, config.port, config.host);
   console.log(`Event Ticketing Platform v${config.version} running at http://${address.address}:${address.port}`);
   console.log(`Health check: http://${address.address}:${address.port}/health`);
+  console.log(`Database: ${config.databasePath}`);
 
   // Finish in-flight requests before exiting on Ctrl+C or a stop signal.
   const shutdown = (signal) => {

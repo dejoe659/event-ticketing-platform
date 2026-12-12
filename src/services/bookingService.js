@@ -9,11 +9,11 @@ import { bookingView, paymentView } from './serialize.js';
 /**
  * Booking and payment use cases.
  *
- * Overselling: each operation reads the tier, runs the domain rule and saves
- * the result with no `await` in between. Node runs JavaScript on one thread,
- * so no other request can run in the middle and two requests can never take
- * the same last seat in this in-memory version. Build 5 moves the same
- * guarantee into SQLite transactions, which also covers multiple processes.
+ * Overselling (Build 5): every operation that changes seats or payments runs
+ * inside `store.transaction()`. With SQLite that is BEGIN IMMEDIATE ... COMMIT:
+ * the write lock is taken BEFORE the seat count is read, so two bookings -
+ * even from two different server processes - can never both see "1 seat left".
+ * The tier's CHECK (sold <= capacity) constraint is a second safety net.
  */
 function requiredId(value, field) {
   if (typeof value !== 'string' || value.trim() === '') throw validationError(`${field} is required`, { field });
@@ -25,16 +25,18 @@ export function createBookingService({ store, clock, events, newId = randomUUID,
 
   /** Give back the seats of every unpaid booking whose time is up. */
   function expireOverdue(filter = {}) {
-    const now = clock();
-    let released = 0;
-    for (const booking of store.listBookings({ ...filter, status: BookingStatus.PENDING_PAYMENT })) {
-      if (!isPaymentOverdue(booking, now)) continue;
-      const result = expireBooking({ booking, tier: store.getTier(booking.tierId), now });
-      store.saveTier(result.tier);
-      store.saveBooking(result.booking);
-      released += booking.quantity;
-    }
-    return released;
+    return store.transaction(() => {
+      const now = clock();
+      let released = 0;
+      for (const booking of store.listBookings({ ...filter, status: BookingStatus.PENDING_PAYMENT })) {
+        if (!isPaymentOverdue(booking, now)) continue;
+        const result = expireBooking({ booking, tier: store.getTier(booking.tierId), now });
+        store.saveTier(result.tier);
+        store.saveBooking(result.booking);
+        released += booking.quantity;
+      }
+      return released;
+    });
   }
 
   /** Attendees see their own bookings; organizers see bookings for their events. Others get 404. */
@@ -60,13 +62,17 @@ export function createBookingService({ store, clock, events, newId = randomUUID,
       const tier = store.getTier(tierId);
       if (!tier || tier.eventId !== event.id) throw new DomainError(ErrorCodes.NOT_FOUND, 'Ticket tier not found');
 
-      expireOverdue({ eventId: event.id }); // free up seats from abandoned checkouts first
-      const fresh = store.getTier(tierId);
-      const reference = generateUniqueBookingReference(random, (r) => store.hasBookingReference(r));
-      const result = createBooking({ event, tier: fresh, attendeeId: user.id, quantity: body.quantity, reference, now: clock() });
-      store.saveTier(result.tier);
-      store.saveBooking(result.booking);
-      return bookingView(result.booking);
+      // One transaction: re-read the seat count under the write lock, check, then save.
+      // If anything fails (e.g. SOLD_OUT), nothing is saved.
+      const booking = store.transaction(() => {
+        expireOverdue({ eventId: event.id }); // free up seats from abandoned checkouts first
+        const fresh = store.getTier(tierId);
+        const reference = generateUniqueBookingReference(random, (r) => store.hasBookingReference(r));
+        const result = createBooking({ event, tier: fresh, attendeeId: user.id, quantity: body.quantity, reference, now: clock() });
+        store.saveTier(result.tier);
+        return store.saveBooking(result.booking);
+      });
+      return bookingView(booking);
     },
 
     get(user, reference) {
@@ -97,20 +103,26 @@ export function createBookingService({ store, clock, events, newId = randomUUID,
     pay(user, reference, body) {
       if (!isValidBookingReference(reference)) throw notFound();
       expireOverdue();
-      const booking = store.getBooking(reference);
-      if (!booking || booking.attendeeId !== user.id) throw notFound();
-      if (booking.status === BookingStatus.EXPIRED) {
-        throw new DomainError(ErrorCodes.PAYMENT_EXPIRED, 'The payment window for this booking has closed; its seats were released');
-      }
-      const now = clock();
-      const payment = store.savePayment(simulatePayment({ id: newId(), booking, cardNumber: body.cardNumber, now }));
-      if (payment.status === PaymentStatus.DECLINED) {
+      // A declined attempt must stay recorded, so it is saved in its own
+      // transaction and the error is thrown only after that commits.
+      const outcome = store.transaction(() => {
+        const booking = store.getBooking(reference);
+        if (!booking || booking.attendeeId !== user.id) throw notFound();
+        if (booking.status === BookingStatus.EXPIRED) {
+          throw new DomainError(ErrorCodes.PAYMENT_EXPIRED, 'The payment window for this booking has closed; its seats were released');
+        }
+        const now = clock();
+        const payment = store.savePayment(simulatePayment({ id: newId(), booking, cardNumber: body.cardNumber, now }));
+        if (payment.status === PaymentStatus.DECLINED) return { declined: true, booking, payment };
+        const confirmed = store.saveBooking(confirmBooking(booking, now));
+        return { declined: false, booking: confirmed, payment };
+      });
+      if (outcome.declined) {
         throw new DomainError(ErrorCodes.PAYMENT_DECLINED, 'The card was declined. No money was taken; you can try another card.', {
-          reference, paymentId: payment.id, paymentDueAt: booking.paymentDueAt,
+          reference, paymentId: outcome.payment.id, paymentDueAt: outcome.booking.paymentDueAt,
         });
       }
-      const confirmed = store.saveBooking(confirmBooking(booking, now));
-      return { booking: bookingView(confirmed), payment: paymentView(payment) };
+      return { booking: bookingView(outcome.booking), payment: paymentView(outcome.payment) };
     },
   };
 }

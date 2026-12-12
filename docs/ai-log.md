@@ -76,3 +76,23 @@ what was wrong or needed improvement, and what I changed.
   - Limitation: the identity headers are not secure. They are only a stand-in until Build 7.
   - Setup: running `http://127.0.0.1:3000` gave "site can't be reached" when the server wasn't running on the same computer. Added a Codespaces configuration and instructions in the README.
 - **What I changed:** _To be filled in by me after reviewing the code._
+
+## Build 5 - SQLite and overselling fix
+
+- **What I asked:** Merge PR #4, then integrate SQLite with a schema, relationships, constraints and atomic transactions, persist bookings and inventory, and properly solve overselling.
+- **What the AI generated:**
+  - `src/db/connection.js` (opens the database with `node:sqlite`, sets `foreign_keys`, `WAL`, `busy_timeout`) and `src/db/schema.js` (numbered migrations with `user_version`; 4 STRICT tables with CHECK, foreign key and unique constraints).
+  - `src/state/sqliteStore.js`: the same functions as the in-memory store, plus `transaction()` (`BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK`) and `inventoryAudit()`.
+  - Services now wrap booking, payment, expiry, event creation, publishing and tier edits in transactions. The app uses SQLite by default (`DATABASE_PATH`, default `data/events.db`).
+  - `docs/database.md`, `scripts/demo-build5.js` (`npm run demo:db`) and 23 new tests (155 in total), including 8 worker threads with separate connections racing for 5 seats.
+- **What was wrong / needed improvement (found during AI self-review):**
+  - A CHECK constraint alone does NOT stop overselling. With two connections that each read "4 sold" and save "5 sold", two people get one seat and the counter still looks valid. A test now shows this lost update on purpose. The real fix is taking the write lock (`BEGIN IMMEDIATE`) before reading.
+  - The concurrency test was checked to make sure it can fail: with transactions switched off, it let 18-22 bookings through for 5 seats. With them on, it gave exactly 5 every time.
+  - Payment needed care: a declined card must stay recorded, so the decline is returned from the transaction and the error is thrown only after the commit. Otherwise the rollback would erase the record.
+  - A transaction callback that uses `await` would hold the lock while other requests run, so `transaction()` refuses async callbacks.
+  - The Build 4 demo would have started writing to `data/events.db`. It now uses `:memory:` so it leaves nothing behind.
+  - Test booking references first used the wrong format (`ABC234` instead of `EVT-XXXXXXXX`); fixed after the first test run.
+  - Limitation: `node:sqlite` is still marked experimental in Node 22 and prints a warning; the API used here is stable in practice.
+  - Limitation: user IDs are plain text until Build 7 adds a `users` table.
+- **What I changed:** _To be filled in by me after reviewing the code._
+

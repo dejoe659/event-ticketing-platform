@@ -1,9 +1,7 @@
 /**
- * Application state for Build 3 and 4: plain in-memory collections.
- *
- * The rest of the app only talks to the store through these functions, never
- * to the Maps directly. In Build 5 a SQLite store with the same functions
- * replaces this one, so routes do not need to change.
+ * In-memory store (Builds 3-4). The app now uses the SQLite store by default
+ * (src/state/sqliteStore.js); this one stays for fast unit tests and as a
+ * reference for the store interface both must follow.
  *
  * Domain objects are frozen, so "saving" means replacing the stored value.
  */
@@ -15,6 +13,9 @@ export function createMemoryStore() {
 
   return {
     kind: 'memory',
+
+    /** One Node process, no awaits inside: nothing can run in the middle, so just call fn. */
+    transaction(fn) { return fn(); },
 
     saveEvent(event) { events.set(event.id, event); return event; },
     getEvent(id) { return events.get(id) ?? null; },
@@ -45,5 +46,6 @@ export function createMemoryStore() {
     counts() { return { events: events.size, tiers: tiers.size, bookings: bookings.size, payments: payments.size }; },
     /** Simple readiness check; the SQLite store will run a real query here. */
     ping() { return true; },
+    close() {},
   };
 }

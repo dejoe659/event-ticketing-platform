@@ -5,7 +5,7 @@ import { queryToObject } from './http/request.js';
 import { createRouter } from './http/router.js';
 import { serveStatic } from './http/static.js';
 import { registerRoutes } from './routes/index.js';
-import { createMemoryStore } from './state/memoryStore.js';
+import { createSqliteStore } from './state/sqliteStore.js';
 import { createEventService } from './services/eventService.js';
 import { createBookingService } from './services/bookingService.js';
 
@@ -23,11 +23,14 @@ const silentLogger = { info() {}, error() {} };
  */
 export function createApp({
   config,
-  store = createMemoryStore(),
+  store,
   clock = () => new Date(),
   logger = silentLogger,
 } = {}) {
   if (!config) throw new Error('createApp needs a config');
+  // Default: the SQLite database from config. Tests may pass any store with the same functions.
+  const ownsStore = store === undefined;
+  if (ownsStore) store = createSqliteStore({ path: config.databasePath });
   const router = createRouter();
   registerRoutes(router);
   const startedAt = clock();
@@ -70,7 +73,12 @@ export function createApp({
     }
   }
 
-  return { handle, router, store, services };
+  /** Close the database if this app opened it. */
+  function close() {
+    if (ownsStore) store.close();
+  }
+
+  return { handle, router, store, services, close };
 }
 
 function isApiPath(pathname) {

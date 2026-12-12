@@ -23,7 +23,11 @@ npm test            # run all tests
 npm run demo        # Build 1 terminal demo (bookings, sold out, waitlist)
 npm run demo:search # Build 2 terminal demo (search, filters, sorting)
 npm run demo:api    # Build 4 terminal demo (events, booking, payment over HTTP)
+npm run demo:db     # Build 5 terminal demo (SQLite persistence and overselling protection)
 ```
+
+Data is saved in `data/events.db` (SQLite, created on first start, never committed).
+Delete the `data/` folder to start fresh. See [docs/database.md](docs/database.md).
 
 ## Run it in your browser with GitHub Codespaces (no installs)
 
@@ -40,7 +44,8 @@ The address `http://127.0.0.1:3000` only works on the computer where `npm start`
 See [docs/api.md](docs/api.md) for every endpoint, the temporary `X-User-Id` / `X-User-Role`
 headers, test card numbers and error codes. Errors always look like
 `{ "error": { "code": "SOLD_OUT", "message": "...", "details": {} } }`.
-Set `PORT` (default `3000`) and `HOST` (default `127.0.0.1`) to change where the server listens.
+Set `PORT` (default `3000`) and `HOST` (default `127.0.0.1`) to change where the server listens,
+and `DATABASE_PATH` (default `data/events.db`) to change where data is stored.
 
 ## Project structure
 
@@ -50,7 +55,8 @@ src/app.js    request flow: API routes or static files, error handling
 src/routes/   API route handlers, grouped by feature
 src/services/ use cases: load from the store, apply domain rules, save
 src/http/     router, request/response helpers, error mapping, static files
-src/state/    application state (in memory now, SQLite from Build 5)
+src/state/    stores: SQLite (used by the app) and in-memory (same functions)
+src/db/       SQLite connection, migrations and constraints
 src/domain/   plain business rules - no I/O, no HTTP, no database
 public/       static frontend files (HTML, CSS, JavaScript)
 scripts/      scripts you run manually (demos, seeding)

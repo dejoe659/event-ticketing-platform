@@ -7,7 +7,7 @@ import { buildServer, listen } from '../../src/server.js';
  * Returns the base URL and a close() function.
  */
 export async function startTestServer(options = {}) {
-  const config = options.config ?? loadConfig({ PORT: '0', LOG_REQUESTS: 'false' });
+  const config = options.config ?? loadConfig({ PORT: '0', LOG_REQUESTS: 'false', DATABASE_PATH: ':memory:' });
   const { server, app } = buildServer({ ...options, config });
   const { port } = await listen(server, 0, '127.0.0.1');
   return {

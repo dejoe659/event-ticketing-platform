@@ -110,7 +110,25 @@ Acceptance criteria:
 - [x] `npm test` passes (Builds 1-3 tests still pass).
 
 ## Build 5 - SQLite and overselling fix
-Schema, relationships, constraints, atomic transactions, persistent bookings and inventory, concurrency protection.
+
+Data now lives in SQLite (`node:sqlite`, built into Node 22.13+) instead of memory.
+Full explanation: [docs/database.md](database.md).
+
+New files: `src/db/connection.js`, `src/db/schema.js`, `src/state/sqliteStore.js`.
+Services and routes kept their shape; the store gained `transaction()`.
+
+Acceptance criteria:
+- [x] Schema with four related tables (events, ticket_tiers, bookings, payments), foreign keys switched on.
+- [x] Numbered migrations tracked with `user_version`; re-running is a no-op and a failed migration rolls back.
+- [x] Constraints: `sold <= capacity`, non-negative whole-kobo money (STRICT tables), correct totals, valid statuses, 1-10 tickets, one successful payment per booking.
+- [x] Events, tiers, bookings and payments persist and survive a server restart.
+- [x] Booking, payment, expiry, event creation, publishing and tier edits run in atomic `BEGIN IMMEDIATE` transactions; a failure saves nothing.
+- [x] Overselling fixed across processes: 8 separate connections x 3 simultaneous attempts for 5 seats give exactly 5 bookings and 19 `SOLD_OUT`.
+- [x] The concurrency test fails if transactions are removed (checked by hand: 18-22 bookings for 5 seats).
+- [x] Sold seats always equal active bookings (`inventoryAudit()`).
+- [x] `/health` runs a real database query and reports `storage.kind: "sqlite"`.
+- [x] `npm run demo:db` shows restart persistence, 60 simultaneous requests for 3 seats, and the CHECK constraint.
+- [x] `npm test` passes on Node 22.13.0 and 24 (Builds 1-4 tests still pass, now against SQLite).
 
 ## Build 6 - Frontend on mock data
 Landing, discovery, search and filters, event details, ticket selection, booking, countdown timer, simulated payment, confirmation.

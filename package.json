@@ -13,7 +13,8 @@
     "test": "node --test \"test/**/*.test.js\"",
     "demo": "node scripts/demo-build1.js",
     "demo:search": "node scripts/demo-build2.js",
-    "demo:api": "node scripts/demo-build4.js"
+    "demo:api": "node scripts/demo-build4.js",
+    "demo:db": "node scripts/demo-build5.js"
   },
   "license": "MIT"
 }

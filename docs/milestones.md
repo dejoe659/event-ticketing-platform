@@ -6,8 +6,8 @@ The platform is developed in nine builds. Each build has its own branch and pull
 | --- | --- | --- | --- |
 | 1 | build-1 | Domain core in the terminal | Complete (PR #1 merged) |
 | 2 | build-2 | Search, sorting and tests | Complete (PR #2 merged) |
-| 3 | build-3 | Architecture and server skeleton | In review (PR open) |
-| 4 | build-4 | Working REST API | Not started |
+| 3 | build-3 | Architecture and server skeleton | Complete (PR #3 merged) |
+| 4 | build-4 | Working REST API | In review (PR open) |
 | 5 | build-5 | SQLite and overselling fix | Not started |
 | 6 | build-6 | Frontend on mock data | Not started |
 | 7 | build-7 | Login, roles and connected application | Not started |
@@ -85,7 +85,29 @@ Acceptance criteria:
 - [x] `npm test` passes (Build 1 and 2 tests still pass).
 
 ## Build 4 - Working REST API
-Endpoints for creating, publishing, searching and viewing events, booking tickets, simulated payments and retrieving bookings, with validation and error handling.
+
+REST endpoints for events, ticket tiers, bookings and simulated payments, still on the
+in-memory store. Full reference: [docs/api.md](api.md).
+
+New layer: `src/services/` holds the use cases (load, apply domain rule, save) so route
+handlers stay thin and domain rules stay pure.
+
+Acceptance criteria:
+- [x] Organizers create draft events (with or without tiers), edit them, add and edit tiers, and publish them.
+- [x] Drafts are invisible (404) to the public and to other organizers; only the owner can change an event (403 otherwise).
+- [x] `GET /api/events` passes query parameters to the Build 2 search; bad parameters are `400`.
+- [x] `GET /api/events/:id` returns the event with tiers, seats left and price range; `sold` counts are shown to the owner only.
+- [x] Attendees book tickets: `201` with a reference, a server-computed total in kobo, and a 10-minute payment deadline.
+- [x] Booking more seats than remain returns `409 SOLD_OUT` with how many are available.
+- [x] 30 simultaneous requests for 5 seats give exactly 5 bookings and 25 `SOLD_OUT` responses.
+- [x] Simulated payment: success and decline test cards, Luhn validation, only the last 4 digits stored, free bookings need no card.
+- [x] A declined card is `402` and recorded; the booking can be paid again before its deadline. Paying twice is `409`.
+- [x] Unpaid bookings expire after 10 minutes and their seats are released exactly once (on the next request, and every 30 seconds).
+- [x] Attendees see only their own bookings; organizers see bookings for their own events only; other people's bookings are `404`.
+- [x] Prices are locked once an event is published.
+- [x] Every error uses the same JSON shape with a stable code.
+- [x] `npm run demo:api` walks through the API in the terminal.
+- [x] `npm test` passes (Builds 1-3 tests still pass).
 
 ## Build 5 - SQLite and overselling fix
 Schema, relationships, constraints, atomic transactions, persistent bookings and inventory, concurrency protection.

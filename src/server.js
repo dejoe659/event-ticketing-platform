@@ -35,7 +35,15 @@ export function listen(server, port, host) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const config = loadConfig();
   const logger = config.logRequests ? console : { info() {}, error: console.error };
-  const { server } = buildServer({ config, logger });
+  const { server, app } = buildServer({ config, logger });
+
+  // Every 30 seconds, release seats held by bookings that were never paid.
+  const sweeper = setInterval(() => {
+    const released = app.services.bookings.expireOverdue();
+    if (released > 0) logger.info(`Released ${released} seat(s) from expired unpaid bookings`);
+  }, 30_000);
+  sweeper.unref();
+  server.on('close', () => clearInterval(sweeper));
 
   const address = await listen(server, config.port, config.host);
   console.log(`Event Ticketing Platform v${config.version} running at http://${address.address}:${address.port}`);

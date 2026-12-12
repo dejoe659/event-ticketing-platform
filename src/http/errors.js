@@ -32,6 +32,8 @@ export const DOMAIN_STATUS = Object.freeze({
   [ErrorCodes.ALREADY_CANCELLED]: 409,
   [ErrorCodes.ALREADY_ON_WAITLIST]: 409,
   [ErrorCodes.DUPLICATE]: 409,
+  [ErrorCodes.PAYMENT_EXPIRED]: 409,
+  [ErrorCodes.PAYMENT_DECLINED]: 402,
 });
 
 /**

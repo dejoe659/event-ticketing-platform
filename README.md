@@ -22,17 +22,24 @@ npm run dev         # same, restarting when files change
 npm test            # run all tests
 npm run demo        # Build 1 terminal demo (bookings, sold out, waitlist)
 npm run demo:search # Build 2 terminal demo (search, filters, sorting)
+npm run demo:api    # Build 4 terminal demo (events, booking, payment over HTTP)
 ```
 
-## Endpoints so far
+## Run it in your browser with GitHub Codespaces (no installs)
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET | `/health` | Server and storage status (`200` ok, `503` degraded) |
-| GET | `/api` | API name, version and registered routes |
-| GET | `/*` | Static files from `public/` |
+1. On the repository page, click the green **Code** button, open the **Codespaces** tab and click **Create codespace on main**.
+2. Wait for it to finish setting up. The server starts by itself (`npm start` runs in the terminal).
+3. A pop-up offers to open port 3000 in the browser. Click **Open in Browser**. If you miss it,
+   open the **Ports** tab, find port 3000 and click the globe icon.
+4. Add `/health` to the end of that address to see the health check.
 
-Errors always look like `{ "error": { "code": "SOLD_OUT", "message": "...", "details": {} } }`.
+The address `http://127.0.0.1:3000` only works on the computer where `npm start` is running.
+
+## API
+
+See [docs/api.md](docs/api.md) for every endpoint, the temporary `X-User-Id` / `X-User-Role`
+headers, test card numbers and error codes. Errors always look like
+`{ "error": { "code": "SOLD_OUT", "message": "...", "details": {} } }`.
 Set `PORT` (default `3000`) and `HOST` (default `127.0.0.1`) to change where the server listens.
 
 ## Project structure
@@ -41,6 +48,7 @@ Set `PORT` (default `3000`) and `HOST` (default `127.0.0.1`) to change where the
 src/server.js starts the node:http server
 src/app.js    request flow: API routes or static files, error handling
 src/routes/   API route handlers, grouped by feature
+src/services/ use cases: load from the store, apply domain rules, save
 src/http/     router, request/response helpers, error mapping, static files
 src/state/    application state (in memory now, SQLite from Build 5)
 src/domain/   plain business rules - no I/O, no HTTP, no database

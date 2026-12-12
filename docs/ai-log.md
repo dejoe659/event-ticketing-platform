@@ -55,3 +55,24 @@ what was wrong or needed improvement, and what I changed.
   - Design decision: unexpected errors return a generic `500` and are logged on the server; the message never reaches the client. Tested with a route that throws.
   - Design decision: only `X-Content-Type-Options: nosniff` is added now. Full security headers and rate limiting stay in Build 9 as the assignment orders them.
 - **What I changed:** _To be filled in by me after reviewing the code._
+
+## Build 4 - Working REST API
+
+- **What I asked:** After PR #3 was merged, build the REST API for creating, publishing, searching and viewing events, booking tickets, simulated payments and retrieving bookings, with validation and error handling.
+- **What the AI generated:**
+  - `src/services/eventService.js`, `bookingService.js`, `serialize.js`: use cases between routes and domain rules.
+  - `src/routes/events.js`, `src/routes/bookings.js`: 14 new endpoints (see `docs/api.md`).
+  - `src/http/identity.js`: temporary `X-User-Id` / `X-User-Role` headers with `requireRole()` (401/403) until Build 7.
+  - Domain additions: a 10-minute payment deadline (`paymentDueAt`), `EXPIRED` status and `expireBooking`, and `src/domain/payment.js` for simulated card payments (test cards, Luhn check, last 4 digits only, free tickets).
+  - `scripts/demo-build4.js` (`npm run demo:api`), `docs/api.md`, and `.devcontainer/devcontainer.json` so the app runs in GitHub Codespaces.
+  - 42 new tests (132 in total), including 30 simultaneous booking requests for 5 seats.
+- **What was wrong / needed improvement (found during AI self-review):**
+  - The new `PAYMENT_EXPIRED` and `PAYMENT_DECLINED` error codes at first had no HTTP status, so they would have become `400`. The Build 3 test "every domain error code has an HTTP status" caught it; they are now `409` and `402`.
+  - Without a payment deadline, someone could book every seat, never pay, and block everyone else. Added the 10-minute hold and expiry.
+  - Adding `EXPIRED` exposed a bug in Build 1's `cancelBooking`: it would have released an expired booking's seats a second time. It now refuses, with a test.
+  - Design decision: other people's bookings and drafts return `404`, not `403`, so nobody can guess which booking references exist.
+  - Design decision: prices are locked once an event is published, so everyone pays what was advertised.
+  - Limitation: overselling is prevented here because Node runs each booking without pausing between reading and saving the seat count. This only holds for one process with in-memory data; Build 5 makes it a SQLite transaction.
+  - Limitation: the identity headers are not secure. They are only a stand-in until Build 7.
+  - Setup: running `http://127.0.0.1:3000` gave "site can't be reached" when the server wasn't running on the same computer. Added a Codespaces configuration and instructions in the README.
+- **What I changed:** _To be filled in by me after reviewing the code._

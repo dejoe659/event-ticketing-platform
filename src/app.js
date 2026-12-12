@@ -6,6 +6,8 @@ import { createRouter } from './http/router.js';
 import { serveStatic } from './http/static.js';
 import { registerRoutes } from './routes/index.js';
 import { createMemoryStore } from './state/memoryStore.js';
+import { createEventService } from './services/eventService.js';
+import { createBookingService } from './services/bookingService.js';
 
 const silentLogger = { info() {}, error() {} };
 
@@ -29,6 +31,8 @@ export function createApp({
   const router = createRouter();
   registerRoutes(router);
   const startedAt = clock();
+  const events = createEventService({ store, clock });
+  const services = { events, bookings: createBookingService({ store, clock, events }) };
 
   async function handle(req, res) {
     const started = process.hrtime.bigint();
@@ -40,7 +44,7 @@ export function createApp({
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       pathname = url.pathname;
-      const ctx = { config, store, clock, startedAt, requestId, url, query: queryToObject(url.searchParams), params: {} };
+      const ctx = { config, store, services, clock, startedAt, requestId, url, query: queryToObject(url.searchParams), params: {} };
 
       if (isApiPath(pathname)) {
         const { handler, params } = router.match(req.method, pathname);
@@ -66,7 +70,7 @@ export function createApp({
     }
   }
 
-  return { handle, router, store };
+  return { handle, router, store, services };
 }
 
 function isApiPath(pathname) {

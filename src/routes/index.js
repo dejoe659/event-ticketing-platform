@@ -1,12 +1,16 @@
 import { sendJson } from '../http/response.js';
 import { registerHealthRoutes } from './health.js';
+import { registerEventRoutes } from './events.js';
+import { registerBookingRoutes } from './bookings.js';
 
 /**
  * Every route the app knows about is registered here, grouped by feature.
- * Build 4 adds event, booking and payment routes in their own files.
+ * Each feature registers its own routes from its own file.
  */
 export function registerRoutes(router) {
   registerHealthRoutes(router);
+  registerEventRoutes(router);
+  registerBookingRoutes(router);
 
   router.get('/api', (req, res, ctx) => {
     sendJson(req, res, 200, {

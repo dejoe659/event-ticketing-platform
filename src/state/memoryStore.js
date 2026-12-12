@@ -1,0 +1,38 @@
+/**
+ * Application state for Build 3 and 4: plain in-memory collections.
+ *
+ * The rest of the app only talks to the store through these functions, never
+ * to the Maps directly. In Build 5 a SQLite store with the same functions
+ * replaces this one, so routes do not need to change.
+ *
+ * Domain objects are frozen, so "saving" means replacing the stored value.
+ */
+export function createMemoryStore() {
+  const events = new Map();
+  const tiers = new Map();
+  const bookings = new Map();
+
+  return {
+    kind: 'memory',
+
+    saveEvent(event) { events.set(event.id, event); return event; },
+    getEvent(id) { return events.get(id) ?? null; },
+    listEvents() { return [...events.values()]; },
+
+    saveTier(tier) { tiers.set(tier.id, tier); return tier; },
+    getTier(id) { return tiers.get(id) ?? null; },
+    listTiers(eventId) {
+      const all = [...tiers.values()];
+      return eventId === undefined ? all : all.filter((t) => t.eventId === eventId);
+    },
+
+    saveBooking(booking) { bookings.set(booking.reference, booking); return booking; },
+    getBooking(reference) { return bookings.get(reference) ?? null; },
+    listBookings() { return [...bookings.values()]; },
+    hasBookingReference(reference) { return bookings.has(reference); },
+
+    counts() { return { events: events.size, tiers: tiers.size, bookings: bookings.size }; },
+    /** Simple readiness check; the SQLite store will run a real query here. */
+    ping() { return true; },
+  };
+}

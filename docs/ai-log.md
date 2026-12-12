@@ -37,3 +37,21 @@ what was wrong or needed improvement, and what I changed.
   - Design decision: the price filter matches an event if *any* of its tiers is in range, and price sorting uses the cheapest tier ("from NGN ..."). This should be confirmed against the assignment brief.
   - Design decision: sorting always breaks ties by date then id, so the same query always gives the same order. Without this, pages could repeat or skip events.
 - **What I changed:** _To be filled in by me after reviewing the code._
+
+## Build 3 - Architecture and server skeleton
+
+- **What I asked:** After PR #2 was merged, create `build-3` from the updated `main`, run the existing 49 tests, and add a `node:http` server skeleton with a `/health` endpoint: architecture, request/response handling, status codes, routers, state management and static files.
+- **What the AI generated:**
+  - `src/server.js` (start, port 0 for tests, graceful shutdown), `src/app.js` (request flow and error handling), `src/config.js` (`PORT`, `HOST`, `LOG_REQUESTS`).
+  - `src/http/`: `router.js` (method + path with `:params`, HEAD, 404/405), `request.js` (JSON body parsing with limits), `response.js`, `errors.js` (`HttpError` and the domain-code-to-status map), `static.js` (safe static files).
+  - `src/routes/health.js` and `src/routes/index.js` (`GET /health`, `GET /api`).
+  - `src/state/memoryStore.js`, an in-memory store with the same kind of functions the SQLite store will have in Build 5.
+  - `public/index.html`, `public/css/styles.css`, `public/js/health.js`, a placeholder page that shows server health.
+  - 41 new tests in `test/http/`, for 90 in total. They start a real server on a random port and use a controllable clock for uptime.
+- **What was wrong / needed improvement (found during AI self-review):**
+  - The public folder path was first built with `new URL(...).pathname`, which gives `/C:/...` on Windows and breaks static files there. Changed to `fileURLToPath`.
+  - `fetch()` silently cleans up paths like `/../package.json`, so a traversal test written with `fetch` would pass even if the server were unsafe. Added a raw `node:http` request helper so the server sees the exact malicious path.
+  - Design decision: `/health` checks the store and returns `503 degraded` if it fails, so in Build 5 it reports a broken database instead of saying "ok".
+  - Design decision: unexpected errors return a generic `500` and are logged on the server; the message never reaches the client. Tested with a route that throws.
+  - Design decision: only `X-Content-Type-Options: nosniff` is added now. Full security headers and rate limiting stay in Build 9 as the assignment orders them.
+- **What I changed:** _To be filled in by me after reviewing the code._

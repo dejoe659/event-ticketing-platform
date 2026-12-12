@@ -7,3 +7,4 @@ export * from './inventory.js';
 export * from './bookingReference.js';
 export * from './booking.js';
 export * from './waitlist.js';
+export * from './search.js';
